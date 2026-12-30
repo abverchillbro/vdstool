@@ -1,0 +1,37 @@
+name: Build Dylib from Zip
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip source
+        run: |
+          unzip -o VSProExport.zip -d source
+
+      - name: Compile dylib
+        run: |
+          cd source
+          SOURCES=$(find . -type f \( -name "*.m" -o -name "*.mm" \))
+          if [ -z "$SOURCES" ]; then
+            echo "ERROR: No .m or .mm files found inside zip"
+            ls -la
+            exit 1
+          fi
+          xcrun -sdk iphoneos clang -dynamiclib \
+            -arch arm64 -arch arm64e \
+            -miphoneos-version-min=14.0 \
+            -framework UIKit -framework Foundation \
+            -fobjc-arc -O3 \
+            $SOURCES -o VSProExport.dylib
+
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: VSProExport-dylib
+          path: source/VSProExport.dylib
